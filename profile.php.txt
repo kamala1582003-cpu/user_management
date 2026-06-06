@@ -1,0 +1,59 @@
+<?php
+session_start();
+if (!isset($_SESSION['user_id'])) { header("Location: login.php"); exit(); }
+include 'db.php';
+
+$id     = $_SESSION['user_id'];
+$stmt   = mysqli_prepare($conn, "SELECT * FROM users WHERE id = ?");
+mysqli_stmt_bind_param($stmt, "i", $id);
+mysqli_stmt_execute($stmt);
+$user   = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+$msg    = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $name = mysqli_real_escape_string($conn, $_POST['name']);
+    $pic  = $user['profile_pic'];
+
+    // Handle file upload
+    if (!empty($_FILES['profile_pic']['name'])) {
+        $allowed = ['jpg','jpeg','png','gif'];
+        $ext     = strtolower(pathinfo($_FILES['profile_pic']['name'], PATHINFO_EXTENSION));
+        $size    = $_FILES['profile_pic']['size'];
+
+        if (!in_array($ext, $allowed)) {
+            $msg = "Only JPG, PNG, GIF allowed!";
+        } elseif ($size > 2 * 1024 * 1024) {
+            $msg = "File size must be under 2MB!";
+        } else {
+            $pic = "uploads/" . time() . "_" . basename($_FILES['profile_pic']['name']);
+            move_uploaded_file($_FILES['profile_pic']['tmp_name'], $pic);
+        }
+    }
+
+    if (!$msg) {
+        $stmt2 = mysqli_prepare($conn, "UPDATE users SET name=?, profile_pic=? WHERE id=?");
+        mysqli_stmt_bind_param($stmt2, "ssi", $name, $pic, $id);
+        mysqli_stmt_execute($stmt2);
+        $_SESSION['user_name'] = $name;
+        $msg = "Profile updated!";
+        $user['name'] = $name;
+        $user['profile_pic'] = $pic;
+    }
+}
+?>
+<!DOCTYPE html>
+<html>
+<head><title>My Profile</title></head>
+<body>
+  <h2>My Profile</h2>
+  <img src="<?= $user['profile_pic'] ?>" width="100" height="100"
+       style="border-radius:50%"><br><br>
+  <p><?= $msg ?></p>
+  <form method="POST" enctype="multipart/form-data">
+    Name: <input type="text" name="name" value="<?= $user['name'] ?>" required><br><br>
+    Profile Picture: <input type="file" name="profile_pic"><br><br>
+    <button type="submit">Update Profile</button>
+  </form>
+  <a href="dashboard.php">Back</a>
+</body>
+</html>

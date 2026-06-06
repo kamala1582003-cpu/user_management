@@ -1,0 +1,51 @@
+<?php
+session_start();
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php");
+    exit();
+}
+include 'db.php';
+
+// DELETE user
+if (isset($_GET['delete'])) {
+    $id   = intval($_GET['delete']);
+    $stmt = mysqli_prepare($conn, "DELETE FROM users WHERE id = ?");
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    mysqli_stmt_execute($stmt);
+    header("Location: dashboard.php");
+    exit();
+}
+
+// Fetch all users
+$result = mysqli_query($conn, "SELECT * FROM users");
+?>
+<!DOCTYPE html>
+<html>
+<head><title>Dashboard</title></head>
+<body>
+  <h2>Welcome, <?= $_SESSION['user_name'] ?> (<?= $_SESSION['user_role'] ?>)</h2>
+  <a href="add_user.php">+ Add User</a> | 
+  <a href="profile.php">My Profile</a> | 
+  <a href="logout.php">Logout</a>
+
+  <h3>All Users</h3>
+  <table border="1" cellpadding="8">
+    <tr>
+      <th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Actions</th>
+    </tr>
+    <?php while ($row = mysqli_fetch_assoc($result)): ?>
+    <tr>
+      <td><?= $row['id'] ?></td>
+      <td><?= $row['name'] ?></td>
+      <td><?= $row['email'] ?></td>
+      <td><?= $row['role'] ?></td>
+      <td>
+        <a href="edit_user.php?id=<?= $row['id'] ?>">Edit</a> |
+        <a href="dashboard.php?delete=<?= $row['id'] ?>"
+           onclick="return confirm('Delete this user?')">Delete</a>
+      </td>
+    </tr>
+    <?php endwhile; ?>
+  </table>
+</body>
+</html>

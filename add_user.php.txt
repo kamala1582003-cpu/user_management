@@ -1,0 +1,37 @@
+<?php
+session_start();
+if (!isset($_SESSION['user_id'])) { header("Location: login.php"); exit(); }
+include 'db.php';
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $name  = mysqli_real_escape_string($conn, $_POST['name']);
+    $email = mysqli_real_escape_string($conn, $_POST['email']);
+    $pass  = password_hash($_POST['password'], PASSWORD_BCRYPT);
+    $role  = $_POST['role'];
+
+    $stmt = mysqli_prepare($conn, "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)");
+    mysqli_stmt_bind_param($stmt, "ssss", $name, $email, $pass, $role);
+    mysqli_stmt_execute($stmt);
+    header("Location: dashboard.php");
+    exit();
+}
+?>
+<!DOCTYPE html>
+<html>
+<head><title>Add User</title></head>
+<body>
+  <h2>Add New User</h2>
+  <form method="POST">
+    Name:     <input type="text"     name="name"     required><br><br>
+    Email:    <input type="email"    name="email"    required><br><br>
+    Password: <input type="password" name="password" required><br><br>
+    Role:
+    <select name="role">
+      <option value="user">User</option>
+      <option value="admin">Admin</option>
+    </select><br><br>
+    <button type="submit">Add User</button>
+  </form>
+  <a href="dashboard.php">Back</a>
+</body>
+</html>
